@@ -1,0 +1,84 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Authenticated HTTP API for a progressive k6 load-testing lab.
+
+Resources:
+  ApiLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/laboratorios/${AWS::StackName}/api'
+      RetentionInDays: 7
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/laboratorios/${AWS::StackName}/lambda'
+      RetentionInDays: 7
+
+  LabApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: lab
+      Auth:
+        EnableIamAuthorizer: true
+        DefaultAuthorizer: AWS_IAM
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 40
+      AccessLogSettings:
+        DestinationArn: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:${ApiLogs}'
+        Format: '{"requestId":"$context.requestId","route":"$context.routeKey","status":"$context.status","responseLatency":"$context.responseLatency","integrationLatency":"$context.integrationLatency"}'
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WriteLabLogs
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt FunctionLogs.Arn
+
+  WorkFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: src/
+      Handler: handler.lambda_handler
+      Runtime: python3.12
+      MemorySize: 128
+      Timeout: 5
+      Role: !GetAtt FunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Events:
+        Work:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref LabApi
+            Path: /work
+            Method: GET
+            PayloadFormatVersion: '2.0'
+
+Outputs:
+  WorkUrl:
+    Description: IAM-protected endpoint for the load test
+    Value: !Sub 'https://${LabApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}/lab/work'
+  ApiId:
+    Value: !Ref LabApi
+  ApiLogGroup:
+    Value: !Ref ApiLogs
+  FunctionName:
+    Value: !Ref WorkFunction
+  FunctionLogGroup:
+    Value: !Ref FunctionLogs
