@@ -2,6 +2,8 @@
 
 # Pruebas de carga progresiva en AWS
 
+[![Validación del laboratorio de AWS](https://github.com/guimotta11/carga-progressiva/actions/workflows/aws-lab.yml/badge.svg?event=pull_request)](https://github.com/guimotta11/carga-progressiva/actions/workflows/aws-lab.yml)
+
 Laboratorio para observar cómo se comporta una API HTTP a medida que aumenta el tráfico. Grafana k6 genera las solicitudes, Amazon API Gateway las dirige a AWS Lambda y Amazon CloudWatch proporciona registros y métricas. La infraestructura está definida con AWS SAM.
 
 La API usa autorización de IAM. La prueba aumenta la tasa de llegada a 2, 5 y 10 solicitudes por segundo durante 50 segundos y evalúa la latencia, la tasa de errores y las respuestas válidas. Los criterios de aceptación se describen en la guía. Los resultados de la primera ejecución en AWS se muestran a continuación.

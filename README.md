@@ -2,6 +2,8 @@
 
 # Progressive Load Testing on AWS
 
+[![AWS lab validation](https://github.com/guimotta11/carga-progressiva/actions/workflows/aws-lab.yml/badge.svg?event=pull_request)](https://github.com/guimotta11/carga-progressiva/actions/workflows/aws-lab.yml)
+
 A lab for observing how an HTTP API behaves as traffic increases. Grafana k6 generates the requests, Amazon API Gateway routes them to AWS Lambda, and Amazon CloudWatch provides logs and metrics. The infrastructure is defined with AWS SAM.
 
 The API uses IAM authorization. The test increases the arrival rate to 2, 5, and 10 requests per second over 50 seconds and evaluates response times, error rates, and valid responses. The acceptance criteria are described in the lab guide. The results of the first AWS run are recorded below.
